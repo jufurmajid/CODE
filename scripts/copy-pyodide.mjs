@@ -11,6 +11,7 @@ await mkdir(destination, { recursive: true });
 await cp(source, destination, { recursive: true, force: true });
 
 const requiredFiles = [
+  'pyodide.js',
   'pyodide.mjs',
   'pyodide.asm.js',
   'pyodide.asm.wasm',
