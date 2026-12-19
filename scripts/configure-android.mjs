@@ -16,46 +16,46 @@ async function read(path) {
 
 let rootGradle = await read(rootGradlePath);
 if (!rootGradle.includes('com.chaquo.python:gradle')) {
-  if (/dependencies\\s*\\{/.test(rootGradle)) {
-    rootGradle = rootGradle.replace(/dependencies\\s*\\{/, (match) =>
-      match + '\\n        classpath "com.chaquo.python:gradle:17.2.0"');
+  if (/dependencies\s*\{/.test(rootGradle)) {
+    rootGradle = rootGradle.replace(/dependencies\s*\{/, (match) =>
+      match + '\n        classpath "com.chaquo.python:gradle:17.2.0"');
   } else {
-    rootGradle = 'buildscript {\\n    repositories { google(); mavenCentral() }\\n    dependencies { classpath "com.chaquo.python:gradle:17.2.0" }\\n}\\n' + rootGradle;
+    rootGradle = 'buildscript {\n    repositories { google(); mavenCentral() }\n    dependencies { classpath "com.chaquo.python:gradle:17.2.0" }\n}\n' + rootGradle;
   }
   await writeFile(rootGradlePath, rootGradle);
 }
 
 let appGradle = await read(appGradlePath);
 if (!appGradle.includes("apply plugin: 'com.chaquo.python'")) {
-  const androidPlugin = /apply plugin:\\s*['"]com\\.android\\.application['"]/;
+  const androidPlugin = /apply plugin:\s*['"]com\.android\.application['"]/;
   if (androidPlugin.test(appGradle)) {
-    appGradle = appGradle.replace(androidPlugin, (match) => match + "\\napply plugin: 'com.chaquo.python'");
+    appGradle = appGradle.replace(androidPlugin, (match) => match + "\napply plugin: 'com.chaquo.python'");
   } else {
-    const pluginsBlock = /plugins\\s*\\{[\\s\\S]*?\\}/;
+    const pluginsBlock = /plugins\s*\{[\s\S]*?\}/;
     if (pluginsBlock.test(appGradle)) {
-      appGradle = appGradle.replace(pluginsBlock, (match) => match + "\\napply plugin: 'com.chaquo.python'");
+      appGradle = appGradle.replace(pluginsBlock, (match) => match + "\napply plugin: 'com.chaquo.python'");
     } else {
-      appGradle = "apply plugin: 'com.chaquo.python'\\n" + appGradle;
+      appGradle = "apply plugin: 'com.chaquo.python'\n" + appGradle;
     }
   }
 }
-if (!/minSdkVersion\\s+24/.test(appGradle)) {
-  appGradle = appGradle.replace(/defaultConfig\\s*\\{/, (match) =>
-    match + "\\n        minSdkVersion 24\\n        ndk { abiFilters 'arm64-v8a', 'x86_64' }");
+if (!/minSdkVersion\s+24/.test(appGradle)) {
+  appGradle = appGradle.replace(/defaultConfig\s*\{/, (match) =>
+    match + "\n        minSdkVersion 24\n        ndk { abiFilters 'arm64-v8a', 'x86_64' }");
 }
 if (!appGradle.includes('version = "3.12"')) {
-  appGradle += '\\n\\nchaquopy {\\n    defaultConfig {\\n        version = "3.12"\\n    }\\n}\\n';
+  appGradle += '\n\nchaquopy {\n    defaultConfig {\n        version = "3.12"\n    }\n}\n';
 }
 await writeFile(appGradlePath, appGradle);
 
 try {
   let variables = await readFile(variablesPath, 'utf8');
-  variables = variables.replace(/minSdkVersion\\s*=\\s*\\d+/, 'minSdkVersion = 24');
+  variables = variables.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 24');
   await writeFile(variablesPath, variables);
 } catch { /* App-level minSdkVersion is authoritative. */ }
 
 const manifest = await read(manifestPath);
-const offlineManifest = manifest.replace(/\\s*<uses-permission[^>]*android:name=["']android\\.permission\\.INTERNET["'][^>]*\\/>/g, '');
+const offlineManifest = manifest.replace(/\s*<uses-permission[^>]*android:name=["']android\.permission\.INTERNET["'][^>]*\/>/g, '');
 await writeFile(manifestPath, offlineManifest);
 
 await mkdir(appJavaDir, { recursive: true });
