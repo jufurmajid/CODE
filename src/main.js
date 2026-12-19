@@ -48,7 +48,7 @@ app.innerHTML = `
     <section class="output panel"><div class="output-head"><span>نافذة النتائج</span><span id="status">Python محلي · Offline</span></div><pre id="output">اكتب كودك واضغط تشغيل.</pre></section>
     <button class="check" id="checkBtn">تحقق من الحل ←</button>
     <div id="feedback" aria-live="polite"></div>
-    <section class="worlds panel"><div class="section-title"><div><small>خارطة التعلّم</small><h2>عوالم كود</h2></div><span id="worldCount">12 عالماً · 96 تحدياً</span></div><div id="worldList" class="world-list"></div></section>
+    <section class="worlds panel"><div class="section-title"><div><small>خارطة التعلّم</small><h2>عوالم كود</h2></div><span id="worldCount">${worlds.length} عالماً · ${totalLessons} تحدياً</span></div><div id="worldList" class="world-list"></div></section>
     <footer class="credit">© تطوير جعفر ماجد</footer>
   </main>
   <nav><div class="navitem active">⌂<small>الرئيسية</small></div><div class="navitem">▦<small>المراحل</small></div><div class="navitem">♜<small>إنجازاتي</small></div><div class="navitem">⚙<small>الإعدادات</small></div></nav>`;
