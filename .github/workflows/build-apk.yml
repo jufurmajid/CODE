@@ -87,6 +87,8 @@ jobs:
           gradle.write_text(source)
           print(f"Building {expected_id} versionCode={build_number}")
           PY
+      - name: Build debug APK
+        run: cd android && ./gradlew assembleDebug
       - name: Test Python engine inside Android WebView emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
