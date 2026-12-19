@@ -70,7 +70,7 @@ self.onmessage = async (event) => {
       id,
       ok: false,
       output,
-      error: String(error?.stack || error?.message || error).replace(/^PythonError:\s*/, '')
+      error: (error?.name || 'Error') + ': ' + (error?.message || String(error)) + (error?.stack ? '\n' + error.stack : '')
     });
   }
 };
