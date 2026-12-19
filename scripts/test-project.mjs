@@ -47,6 +47,4 @@ for (const [name, code, expected] of cases) {
   assert.equal(stderr, '', name + ': unexpected Python stderr: ' + stderr);
   assert.equal(output.replace(/\n$/, ''), expected, name + ': unexpected output.');
 }
-
-py.destroy();
 console.log('PASS: ' + worlds.length + ' worlds, ' + allLessons.length + ' challenges, and ' + cases.length + ' real Python runtime checks.');
