@@ -1,5 +1,6 @@
 let runtimePromise;
 let runtimeStage = 'بدء محرك Python';
+let bootDiagnostics = [];
 
 const baseURL = new URL('/pyodide/', self.location.href).href;
 const requiredFiles = [
@@ -42,7 +43,11 @@ async function getRuntime() {
         throw new Error('لم يتم تحميل واجهة تشغيل Pyodide من الملف المحلي.');
       }
       runtimeStage = 'تهيئة WebAssembly وPython';
-      const py = await loadPyodide({ indexURL: baseURL });
+      const py = await loadPyodide({
+        indexURL: baseURL,
+        stdout: (line) => bootDiagnostics.push('stdout: ' + String(line)),
+        stderr: (line) => bootDiagnostics.push('stderr: ' + String(line))
+      });
       runtimeStage = 'فحص جاهزية Python';
       const version = py.runPython('import sys; sys.version.split()[0]');
       self.postMessage({ type: 'runtime-ready', version });
@@ -50,7 +55,8 @@ async function getRuntime() {
     })().catch((error) => {
       runtimePromise = null;
       const detail = (error?.name || 'Error') + ': ' + (error?.message || String(error)) + (error?.stack ? '\n' + error.stack : '');
-      throw new Error('مرحلة الفشل: ' + runtimeStage + '\n' + detail);
+      const logs = bootDiagnostics.length ? '\nسجل تهيئة المحرك:\n' + bootDiagnostics.join('\n') : '';
+      throw new Error('مرحلة الفشل: ' + runtimeStage + '\n' + detail + logs);
     });
   }
   return runtimePromise;
