@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { worlds } from '../src/lessons.js';
 import { loadPyodide } from 'pyodide';
 
@@ -18,6 +19,14 @@ for (const [worldIndex, world] of worlds.entries()) {
     assert.equal(lesson.starter, '', label + ': editor must start empty.');
   }
 }
+
+
+const workerSource = await readFile(new URL('../src/python.worker.js', import.meta.url), 'utf8');
+const runnerSource = await readFile(new URL('../src/python.js', import.meta.url), 'utf8');
+const viteSource = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8');
+assert.match(workerSource, /importScripts\\(new URL\\('pyodide\\.js'/, 'Worker must load the classic local Pyodide loader.');
+assert.doesNotMatch(runnerSource, /type:\\s*['"]module['"]/, 'Python worker must not be created as a module worker.');
+assert.match(viteSource, /worker:\\s*\\{\\s*format:\\s*['"]iife['"]/, 'Vite must bundle the Python worker as a classic script.');
 
 const py = await loadPyodide();
 const cases = [
