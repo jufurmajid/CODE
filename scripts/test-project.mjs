@@ -33,6 +33,7 @@ assert.match(appSource, /Capacitor\.isNativePlatform\(\)/, 'Native Android must 
 assert.match(appSource, /getRegistrations\(\)/, 'Native Android must remove any previous service-worker registration.');
 assert.match(serviceWorkerSource, /code-shell-v3/, 'Service worker cache version must be bumped to invalidate stale app shells.');
 assert.match(serviceWorkerSource, /client\.navigate\(client\.url\)/, 'Service worker update must refresh already-open stale app shells.');
+assert.match(appSource, /CODE_ANDROID_RUNTIME_OK/, 'The app must run a real Python startup self-test in its target runtime.');
 
 const py = await loadPyodide();
 const cases = [
