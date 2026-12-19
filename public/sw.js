@@ -1,4 +1,4 @@
-const CACHE = 'code-shell-v1';
+const CACHE = 'code-shell-v2';
 self.addEventListener('install', (event) => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);
   await cache.addAll(['./', './manifest.webmanifest']);
