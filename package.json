@@ -8,12 +8,13 @@
     "copy:python": "node scripts/copy-pyodide.mjs",
     "build": "npm run copy:python && vite build",
     "android:add": "cap add android",
-    "android:sync": "cap sync android"
+    "android:sync": "cap sync android",
+    "test": "node scripts/test-project.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
     "@capacitor/core": "^6.2.0",
-    "pyodide": "^0.27.7"
+    "pyodide": "0.27.8"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0",
