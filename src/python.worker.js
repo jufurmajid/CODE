@@ -26,16 +26,16 @@ self.onmessage = async (event) => {
   let output = '';
   try {
     const py = await getRuntime();
-    py.setStdout({ batched: (line) => { output += line + '\\n'; } });
-    py.setStderr({ batched: (line) => { output += line + '\\n'; } });
+    py.setStdout({ batched: (line) => { output += line + '\n'; } });
+    py.setStderr({ batched: (line) => { output += line + '\n'; } });
     await py.runPythonAsync(code);
-    self.postMessage({ id, ok: true, output: output.replace(/\\n$/, '') });
+    self.postMessage({ id, ok: true, output: output.replace(/\n$/, '') });
   } catch (error) {
     self.postMessage({
       id,
       ok: false,
       output,
-      error: String(error?.stack || error?.message || error).replace(/^PythonError:\\s*/, '')
+      error: String(error?.stack || error?.message || error).replace(/^PythonError:\s*/, '')
     });
   }
 };
