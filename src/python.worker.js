@@ -1,9 +1,8 @@
-import { loadPyodide } from 'pyodide';
-
 let runtimePromise;
 
 const baseURL = new URL('/pyodide/', self.location.href).href;
 const requiredFiles = [
+  'pyodide.mjs',
   'pyodide.asm.js',
   'pyodide.asm.wasm',
   'python_stdlib.zip',
@@ -27,7 +26,7 @@ async function verifyRuntimeFiles() {
   }));
   const failures = checks.filter(Boolean);
   if (failures.length) {
-    throw new Error('فشل الوصول إلى ملفات محرك Python داخل التطبيق:\n' + failures.join('\n'));
+    throw new Error('ملفات Python غير موجودة داخل التطبيق:\\n' + failures.join('\\n'));
   }
 }
 
@@ -35,13 +34,15 @@ async function getRuntime() {
   if (!runtimePromise) {
     runtimePromise = (async () => {
       await verifyRuntimeFiles();
-      return loadPyodide({ indexURL: baseURL });
+      // Load Pyodide's own loader from the bundled app assets. Do not use
+      // the copy bundled into the hashed Vite worker chunk.
+      const runtimeModule = await import(new URL('pyodide.mjs', baseURL).href);
+      return runtimeModule.loadPyodide({ indexURL: baseURL });
     })().catch((error) => {
       runtimePromise = null;
       const detail = error?.stack || error?.message || String(error);
       throw new Error(
-        'تعذّر تشغيل محرك Python من: ' + baseURL +
-        '\nتفاصيل فحص الملفات وتشغيل المحرك:\n' + detail
+        'تعذّر تشغيل محرك Python المضمّن داخل التطبيق:\\n' + detail
       );
     });
   }
@@ -53,16 +54,16 @@ self.onmessage = async (event) => {
   let output = '';
   try {
     const py = await getRuntime();
-    py.setStdout({ batched: (line) => { output += line + '\n'; } });
-    py.setStderr({ batched: (line) => { output += line + '\n'; } });
+    py.setStdout({ batched: (line) => { output += line + '\\n'; } });
+    py.setStderr({ batched: (line) => { output += line + '\\n'; } });
     await py.runPythonAsync(code);
-    self.postMessage({ id, ok: true, output: output.replace(/\n$/, '') });
+    self.postMessage({ id, ok: true, output: output.replace(/\\n$/, '') });
   } catch (error) {
     self.postMessage({
       id,
       ok: false,
       output,
-      error: String(error?.stack || error?.message || error).replace(/^PythonError:\s*/, '')
+      error: String(error?.stack || error?.message || error).replace(/^PythonError:\\s*/, '')
     });
   }
 };
