@@ -65,16 +65,23 @@ async function execute() {
   const code = $('code').value;
   $('runBtn').disabled = true;
   $('status').textContent = 'يتم تشغيل Python...';
-  $('output').textContent = 'جارٍ تجهيز المحرك المحلي عند أول تشغيل...';
-  const result = await runPython(code);
-  lastRun = result;
-  $('runBtn').disabled = false;
-  if (result.ok) {
-    $('output').textContent = result.output || '(لم ينتج الكود أي مخرجات)';
-    $('status').textContent = 'اكتمل التنفيذ بنجاح';
-  } else {
-    $('output').textContent = result.output ? result.output + '\n' + result.error : result.error;
-    $('status').textContent = result.timeout ? 'تجاوز الوقت' : 'حدث خطأ';
+  $('output').textContent = 'جارٍ تجهيز محرك Python المحلي...';
+  try {
+    const result = await runPython(code);
+    lastRun = result;
+    if (result.ok) {
+      $('output').textContent = result.output || '(لم ينتج الكود أي مخرجات)';
+      $('status').textContent = 'اكتمل التنفيذ بنجاح';
+    } else {
+      $('output').textContent = [result.output, result.error].filter(Boolean).join('\n');
+      $('status').textContent = result.timeout ? 'تجاوز الوقت' : 'حدث خطأ';
+    }
+  } catch (error) {
+    lastRun = { ok: false, error: error?.message || String(error) };
+    $('output').textContent = lastRun.error;
+    $('status').textContent = 'تعذّر تشغيل المحرك';
+  } finally {
+    $('runBtn').disabled = false;
   }
 }
 $('runBtn').addEventListener('click', execute);
