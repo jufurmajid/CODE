@@ -1,11 +1,19 @@
 import { loadPyodide } from 'pyodide';
 
-let runtime;
+let runtimePromise;
+const baseURL = new URL('../pyodide/', import.meta.url).href;
+
 async function getRuntime() {
-  if (!runtime) {
-    runtime = await loadPyodide({ indexURL: new URL('../pyodide/', import.meta.url).href });
+  if (!runtimePromise) {
+    runtimePromise = loadPyodide({
+      indexURL: baseURL,
+      locateFile: (file) => new URL(file, baseURL).href
+    }).catch((error) => {
+      runtimePromise = null;
+      throw new Error('فشل تحميل ملفات محرك Python من: ' + baseURL + '\n' + (error?.stack || error?.message || String(error)));
+    });
   }
-  return runtime;
+  return runtimePromise;
 }
 
 self.onmessage = async (event) => {
@@ -18,6 +26,15 @@ self.onmessage = async (event) => {
     await py.runPythonAsync(code);
     self.postMessage({ id, ok: true, output: output.replace(/\n$/, '') });
   } catch (error) {
-    self.postMessage({ id, ok: false, output, error: String(error).replace(/^PythonError:\s*/, '') });
+    self.postMessage({
+      id,
+      ok: false,
+      output,
+      error: String(error?.stack || error?.message || error).replace(/^PythonError:\s*/, '')
+    });
   }
 };
+
+self.addEventListener('error', (event) => {
+  self.postMessage({ id: null, ok: false, error: 'Worker error: ' + (event.message || 'unknown') });
+});
