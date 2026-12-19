@@ -49,6 +49,14 @@ jobs:
         run: npx cap add android
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Verify offline Python files are in Android assets
+        run: |
+          set -e
+          for file in pyodide.mjs pyodide.asm.js pyodide.asm.wasm python_stdlib.zip pyodide-lock.json; do
+            test -s "dist/pyodide/$file"
+            test -s "android/app/src/main/assets/public/pyodide/$file"
+            echo "Verified bundled asset: $file"
+          done
       - name: Set stable app identity and upgrade version
         env:
           BUILD_NUMBER: ${{ github.run_number }}
