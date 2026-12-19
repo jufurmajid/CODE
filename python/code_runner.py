@@ -64,7 +64,7 @@ def run_code_json(source, timeout_ms=8000):
 
     output = stdout.getvalue()
     error_output = stderr.getvalue()
-    if output.endswith("\\n"):
+    if output.endswith("\n"):
         output = output[:-1]
     if error_output:
         output = output + ("\n" if output else "") + error_output
