@@ -2,7 +2,7 @@ let runtimePromise;
 
 const baseURL = new URL('/pyodide/', self.location.href).href;
 const requiredFiles = [
-  'pyodide.mjs',
+  'pyodide.js',
   'pyodide.asm.js',
   'pyodide.asm.wasm',
   'python_stdlib.zip',
@@ -34,12 +34,15 @@ async function getRuntime() {
   if (!runtimePromise) {
     runtimePromise = (async () => {
       await verifyRuntimeFiles();
-      const runtimeModule = await import(new URL('pyodide.mjs', baseURL).href);
-      return runtimeModule.loadPyodide({ indexURL: baseURL });
+      importScripts(new URL('pyodide.js', baseURL).href);
+      if (typeof loadPyodide !== 'function') {
+        throw new Error('لم يتم تحميل واجهة تشغيل Pyodide من الملف المحلي.');
+      }
+      return loadPyodide({ indexURL: baseURL });
     })().catch((error) => {
       runtimePromise = null;
       const detail = error?.stack || error?.message || String(error);
-      throw new Error('تعذّر تشغيل محرك Python المضمّن داخل التطبيق:\n' + detail);
+      throw new Error('تعذّر تشغيل محرك Python المحلي:\n' + detail);
     });
   }
   return runtimePromise;
@@ -59,7 +62,7 @@ self.onmessage = async (event) => {
       id,
       ok: false,
       output,
-      error: String(error?.stack || error?.message || error).replace(/^PythonError:\s*/, '')
+      error: String(error?.stack || error?.message || error).replace(/^PythonError:\\s*/, '')
     });
   }
 };
