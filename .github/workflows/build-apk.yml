@@ -91,11 +91,13 @@ jobs:
         run: cd android && ./gradlew assembleDebug
       - name: Test Python engine inside Android WebView emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 34
           arch: x86_64
           profile: pixel_2
-          boot-timeout: 600
+          emulator-boot-timeout: 600
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
