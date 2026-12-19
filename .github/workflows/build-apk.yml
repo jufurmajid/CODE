@@ -52,7 +52,7 @@ jobs:
       - name: Validate curriculum and native engine integration
         run: npm test
       - name: Test Python execution and standard library
-        run: python -m unittest scripts/test-python-runner.py -v
+        run: python scripts/test-python-runner.py
       - name: Build web assets
         run: npm run build
       - name: Generate Android project
