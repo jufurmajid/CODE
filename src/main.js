@@ -1,6 +1,7 @@
 import './style.css';
 import { worlds } from './lessons.js';
 import { runPython } from './python.js';
+import { Capacitor } from '@capacitor/core';
 
 const $ = (id) => document.getElementById(id);
 let saved;
@@ -176,5 +177,18 @@ worldIndex = resume;
 current = Math.min(Math.max(0, state.completed - worldStart(worldIndex)), worlds[worldIndex].lessons.length - 1);
 loadTask();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  window.addEventListener('load', async () => {
+    if (Capacitor.isNativePlatform()) {
+      // Native APK assets are already bundled. A persistent browser cache can
+      // keep serving an old app shell after an APK update, so remove it.
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map((registration) => registration.unregister()));
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((key) => caches.delete(key)));
+      }
+      return;
+    }
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
 }
