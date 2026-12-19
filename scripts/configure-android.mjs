@@ -54,9 +54,16 @@ try {
   await writeFile(variablesPath, variables);
 } catch { /* App-level minSdkVersion is authoritative. */ }
 
-const manifest = await read(manifestPath);
-const offlineManifest = manifest.replace(/\s*<uses-permission[^>]*android:name=["']android\.permission\.INTERNET["'][^>]*\/>/g, '');
-await writeFile(manifestPath, offlineManifest);
+let manifest = await read(manifestPath);
+manifest = manifest.replace(/\s*<uses-permission[^>]*android:name=["']android\.permission\.INTERNET["'][^>]*\/>/g, '');
+if (!manifest.includes('xmlns:tools=')) {
+  manifest = manifest.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
+}
+if (!manifest.includes('tools:node="remove"') || !manifest.includes('android.permission.INTERNET')) {
+  manifest = manifest.replace(/<manifest[^>]*>/, (tag) =>
+    tag + '\n    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />');
+}
+await writeFile(manifestPath, manifest);
 
 await mkdir(appJavaDir, { recursive: true });
 await mkdir(pythonDir, { recursive: true });
