@@ -17,13 +17,13 @@ class PythonRunnerTests(unittest.TestCase):
         self.assertEqual(result["output"], "Hello World")
 
     def test_standard_library(self):
-        code = 'import math\\nfrom collections import Counter\\nimport json\\nprint(math.sqrt(81))\\nprint(Counter("banana")["a"])\\nprint(json.dumps({"ok": True}))'
+        code = 'import math\nfrom collections import Counter\nimport json\nprint(math.sqrt(81))\nprint(Counter("banana")["a"])\nprint(json.dumps({"ok": True}))'
         result = self.run_code(code)
         self.assertTrue(result["ok"])
-        self.assertEqual(result["output"], '9.0\\n3\\n{"ok": true}')
+        self.assertEqual(result["output"], '9.0\n3\n{"ok": true}')
 
     def test_alternative_solution(self):
-        result = self.run_code('x = sum([7, 8])\\nprint(x)')
+        result = self.run_code('x = sum([7, 8])\nprint(x)')
         self.assertTrue(result["ok"])
         self.assertEqual(result["output"], "15")
 
@@ -38,7 +38,7 @@ class PythonRunnerTests(unittest.TestCase):
         self.assertIn("ZeroDivisionError", result["error"])
 
     def test_infinite_loop_is_stopped(self):
-        result = self.run_code('while True:\\n    pass')
+        result = self.run_code('while True:\n    pass')
         self.assertFalse(result["ok"])
         self.assertTrue(result["timedOut"])
 
