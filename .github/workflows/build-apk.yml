@@ -50,12 +50,12 @@ jobs:
 
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
-          if not re.search(r'applicationId\\s+["\\']' + re.escape(expected_id) + r'["\\']', source):
+          if not re.search(r'applicationId\s+"com\.jufurmajid\.code"', source):
               raise SystemExit("Android applicationId does not match the existing CODE package.")
 
           build_number = int(os.environ["BUILD_NUMBER"])
-          source, count_code = re.subn(r'versionCode\\s+\\d+', f'versionCode {build_number}', source, count=1)
-          source, count_name = re.subn(r'versionName\\s+["\\'][^"\\']+["\\']', f'versionName "1.0.{build_number}"', source, count=1)
+          source, count_code = re.subn(r'versionCode\s+\d+', f'versionCode {build_number}', source, count=1)
+          source, count_name = re.subn(r'versionName\s+"[^"]+"', f'versionName "1.0.{build_number}"', source, count=1)
           if count_code != 1 or count_name != 1:
               raise SystemExit("Could not safely set Android versionCode/versionName.")
           gradle.write_text(source)
