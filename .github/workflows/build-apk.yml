@@ -56,7 +56,7 @@ jobs:
       - name: Verify offline Python files are in Android assets
         run: |
           set -e
-          for file in pyodide.mjs pyodide.asm.js pyodide.asm.wasm python_stdlib.zip pyodide-lock.json; do
+          for file in pyodide.js pyodide.mjs pyodide.asm.js pyodide.asm.wasm python_stdlib.zip pyodide-lock.json; do
             test -s "dist/pyodide/$file"
             test -s "android/app/src/main/assets/public/pyodide/$file"
             echo "Verified bundled asset: $file"
