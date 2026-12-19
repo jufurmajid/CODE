@@ -7,15 +7,15 @@ const allLessons = worlds.flatMap((world) => world.lessons);
 assert.equal(allLessons.length, 96, 'Expected exactly 96 challenges.');
 
 for (const [worldIndex, world] of worlds.entries()) {
-  assert.equal(world.lessons.length, 8, \`World \${worldIndex + 1} must contain 8 challenges.\`);
-  assert.ok(world.title?.trim(), \`World \${worldIndex + 1} is missing a title.\`);
+  assert.equal(world.lessons.length, 8, 'World ' + (worldIndex + 1) + ' must contain 8 challenges.');
+  assert.ok(world.title?.trim(), 'World ' + (worldIndex + 1) + ' is missing a title.');
   for (const [lessonIndex, lesson] of world.lessons.entries()) {
-    const label = \`World \${worldIndex + 1}, challenge \${lessonIndex + 1}\`;
-    assert.ok(lesson.title?.trim(), \`\${label}: missing title.\`);
-    assert.ok(lesson.description?.trim(), \`\${label}: missing description.\`);
-    assert.ok(lesson.expected !== undefined && String(lesson.expected).length > 0, \`\${label}: missing expected output.\`);
-    assert.ok(lesson.hint?.trim(), \`\${label}: missing hint.\`);
-    assert.equal(lesson.starter, '', \`\${label}: editor must start empty.\`);
+    const label = 'World ' + (worldIndex + 1) + ', challenge ' + (lessonIndex + 1);
+    assert.ok(lesson.title?.trim(), label + ': missing title.');
+    assert.ok(lesson.description?.trim(), label + ': missing description.');
+    assert.ok(lesson.expected !== undefined && String(lesson.expected).length > 0, label + ': missing expected output.');
+    assert.ok(lesson.hint?.trim(), label + ': missing hint.');
+    assert.equal(lesson.starter, '', label + ': editor must start empty.');
   }
 }
 
@@ -44,9 +44,9 @@ for (const [name, code, expected] of cases) {
   py.setStdout({ batched: (line) => { output += line + '\n'; } });
   py.setStderr({ batched: (line) => { stderr += line + '\n'; } });
   await py.runPythonAsync(code);
-  assert.equal(stderr, '', \`\${name}: unexpected Python stderr: \${stderr}\`);
-  assert.equal(output.replace(/\n$/, ''), expected, \`\${name}: unexpected output.\`);
+  assert.equal(stderr, '', name + ': unexpected Python stderr: ' + stderr);
+  assert.equal(output.replace(/\n$/, ''), expected, name + ': unexpected output.');
 }
 
 py.destroy();
-console.log(\`PASS: \${worlds.length} worlds, \${allLessons.length} challenges, and \${cases.length} real Python runtime checks.\`);
+console.log('PASS: ' + worlds.length + ' worlds, ' + allLessons.length + ' challenges, and ' + cases.length + ' real Python runtime checks.');
