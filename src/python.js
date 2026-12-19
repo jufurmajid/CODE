@@ -13,12 +13,16 @@ function failAll(message) {
 function getWorker() {
   if (worker) return worker;
   try {
-    worker = new Worker(new URL('./python.worker.js', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./python.worker.js', import.meta.url), { type: 'module', name: 'code-python-engine' });
   } catch (error) {
     worker = null;
-    throw new Error('تعذّر إنشاء بيئة تشغيل Python: ' + (error?.message || error));
+    throw new Error('تعذّر إنشاء بيئة تشغيل Python: ' + (error?.stack || error?.message || error));
   }
   worker.onmessage = ({ data }) => {
+    if (data?.id == null) {
+      failAll(data?.error || 'تعطّل محرك Python.');
+      return;
+    }
     const task = pending.get(data.id);
     if (!task) return;
     clearTimeout(task.timer);
@@ -38,7 +42,7 @@ function getWorker() {
   return worker;
 }
 
-export function runPython(code, timeoutMs = 20000) {
+export function runPython(code, timeoutMs = 30000) {
   return new Promise((resolve) => {
     try {
       const w = getWorker();
@@ -47,12 +51,13 @@ export function runPython(code, timeoutMs = 20000) {
         pending.delete(id);
         w.terminate();
         worker = null;
+        failAll('انتهت مهلة تشغيل محرك Python. أعد المحاولة بعد إغلاق الحلقة أو تقليل العمليات.');
         resolve({ ok: false, timeout: true, error: 'انتهى الوقت المسموح للتنفيذ. ربما يحتوي الكود على حلقة لا نهائية.' });
       }, timeoutMs);
       pending.set(id, { resolve, timer });
       w.postMessage({ id, code });
     } catch (error) {
-      resolve({ ok: false, error: error?.message || 'تعذّر تشغيل محرك Python.' });
+      resolve({ ok: false, error: error?.stack || error?.message || 'تعذّر تشغيل محرك Python.' });
     }
   });
 }
