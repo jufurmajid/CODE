@@ -87,8 +87,29 @@ jobs:
           gradle.write_text(source)
           print(f"Building {expected_id} versionCode={build_number}")
           PY
-      - name: Build debug APK
-        run: cd android && ./gradlew assembleDebug
+      - name: Test Python engine inside Android WebView emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            set -e
+            adb install android/app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell am start -n com.jufurmajid.code/.MainActivity
+            sleep 60
+            adb logcat -d > /tmp/code-android-logcat.txt
+            if ! grep -F '[CODE_ANDROID_RUNTIME]' /tmp/code-android-logcat.txt; then
+              echo "Python runtime diagnostic was not emitted by Android WebView."
+              tail -n 250 /tmp/code-android-logcat.txt
+              exit 1
+            fi
+            if ! grep -F '"ok":true' /tmp/code-android-logcat.txt; then
+              echo "Python engine failed its on-device startup self-test."
+              grep -iE 'chromium|pyodide|wasm|fatal|exception|CODE_ANDROID_RUNTIME' /tmp/code-android-logcat.txt | tail -n 250
+              exit 1
+            fi
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
