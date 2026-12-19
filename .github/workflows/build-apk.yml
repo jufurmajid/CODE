@@ -23,6 +23,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Setup Python for Chaquopy build
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Configure Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
@@ -45,22 +49,30 @@ jobs:
         run: npm install
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
-      - name: Run curriculum and real Python runtime tests
+      - name: Validate curriculum and native engine integration
         run: npm test
-      - name: Build web app and bundle offline Python runtime
+      - name: Test Python execution and standard library
+        run: python -m unittest scripts/test-python-runner.py -v
+      - name: Build web assets
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
       - name: Sync Capacitor
         run: npx cap sync android
-      - name: Verify offline Python files are in Android assets
+      - name: Configure embedded CPython and native bridge
+        run: node scripts/configure-android.mjs
+      - name: Verify native Python is bundled and app is offline
         run: |
           set -e
-          for file in pyodide.js pyodide.mjs pyodide.asm.js pyodide.asm.wasm python_stdlib.zip pyodide-lock.json; do
-            test -s "dist/pyodide/$file"
-            test -s "android/app/src/main/assets/public/pyodide/$file"
-            echo "Verified bundled asset: $file"
-          done
+          test -s android/app/src/main/python/code_runner.py
+          test -s android/app/src/main/java/com/jufurmajid/code/NativePythonPlugin.java
+          grep -q "com.chaquo.python" android/build.gradle
+          grep -q "arm64-v8a" android/app/build.gradle
+          if grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml; then
+            echo "Internet permission must not be present in the offline app."
+            exit 1
+          fi
+          echo "Embedded CPython source, native bridge and offline manifest verified."
       - name: Set stable app identity and upgrade version
         env:
           BUILD_NUMBER: ${{ github.run_number }}
@@ -89,7 +101,7 @@ jobs:
           PY
       - name: Build debug APK
         run: cd android && ./gradlew assembleDebug
-      - name: Test Python engine inside Android WebView emulator
+      - name: Test CPython inside Android WebView emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
@@ -105,23 +117,23 @@ jobs:
             adb install android/app/build/outputs/apk/debug/app-debug.apk
             adb logcat -c
             adb shell am start -n com.jufurmajid.code/.MainActivity
-            sleep 60
+            sleep 45
             adb logcat -d > /tmp/code-android-logcat.txt
             if ! grep -F '[CODE_ANDROID_RUNTIME]' /tmp/code-android-logcat.txt; then
-              echo "Python runtime diagnostic was not emitted by Android WebView."
+              echo "Native Python runtime diagnostic was not emitted."
               tail -n 250 /tmp/code-android-logcat.txt
               exit 1
             fi
             if ! grep -F '"ok":true' /tmp/code-android-logcat.txt; then
-              echo "Python engine failed its on-device startup self-test."
-              grep -iE 'chromium|pyodide|wasm|fatal|exception|CODE_ANDROID_RUNTIME' /tmp/code-android-logcat.txt | tail -n 250
+              echo "Embedded CPython failed its on-device startup self-test."
+              grep -iE 'chromium|chaquopy|python|fatal|exception|CODE_ANDROID_RUNTIME' /tmp/code-android-logcat.txt | tail -n 250
               exit 1
             fi
       - name: Upload APK
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: CODE-debug-apk
+          name: CODE-CPython-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
