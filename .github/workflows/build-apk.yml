@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: code-android-apk-build
+  group: code-android-apk-build-validated
   cancel-in-progress: true
 jobs:
   build:
