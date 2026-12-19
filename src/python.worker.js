@@ -1,4 +1,5 @@
 let runtimePromise;
+let runtimeStage = 'بدء محرك Python';
 
 const baseURL = new URL('/pyodide/', self.location.href).href;
 const requiredFiles = [
@@ -10,6 +11,7 @@ const requiredFiles = [
 ];
 
 async function verifyRuntimeFiles() {
+  runtimeStage = 'فحص ملفات المحرك';
   const checks = await Promise.all(requiredFiles.map(async (file) => {
     const url = new URL(file, baseURL).href;
     try {
@@ -34,15 +36,21 @@ async function getRuntime() {
   if (!runtimePromise) {
     runtimePromise = (async () => {
       await verifyRuntimeFiles();
+      runtimeStage = 'تحميل ملف Pyodide JavaScript';
       importScripts(new URL('pyodide.js', baseURL).href);
       if (typeof loadPyodide !== 'function') {
         throw new Error('لم يتم تحميل واجهة تشغيل Pyodide من الملف المحلي.');
       }
-      return loadPyodide({ indexURL: baseURL });
+      runtimeStage = 'تهيئة WebAssembly وPython';
+      const py = await loadPyodide({ indexURL: baseURL });
+      runtimeStage = 'فحص جاهزية Python';
+      const version = py.runPython('import sys; sys.version.split()[0]');
+      self.postMessage({ type: 'runtime-ready', version });
+      return py;
     })().catch((error) => {
       runtimePromise = null;
-      const detail = error?.stack || error?.message || String(error);
-      throw new Error('تعذّر تشغيل محرك Python المحلي:\n' + detail);
+      const detail = (error?.name || 'Error') + ': ' + (error?.message || String(error)) + (error?.stack ? '\n' + error.stack : '');
+      throw new Error('مرحلة الفشل: ' + runtimeStage + '\n' + detail);
     });
   }
   return runtimePromise;
@@ -68,5 +76,5 @@ self.onmessage = async (event) => {
 };
 
 self.addEventListener('error', (event) => {
-  self.postMessage({ id: null, ok: false, error: 'Worker error: ' + (event.message || 'unknown') });
+  self.postMessage({ id: null, ok: false, error: 'Worker error: ' + (event.message || 'unknown') + ' | ' + (event.filename || '') + ':' + (event.lineno || 0) + ':' + (event.colno || 0) });
 });
