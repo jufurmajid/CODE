@@ -1,20 +1,19 @@
 {
   "name": "code-python-learning-game",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "copy:python": "node scripts/copy-pyodide.mjs",
-    "build": "npm run copy:python && vite build",
+    "build": "vite build",
     "android:add": "cap add android",
     "android:sync": "cap sync android",
+    "android:configure": "node scripts/configure-android.mjs",
     "test": "node scripts/test-project.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
-    "@capacitor/core": "^6.2.0",
-    "pyodide": "0.27.8"
+    "@capacitor/core": "^6.2.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0",

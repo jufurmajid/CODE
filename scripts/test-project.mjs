@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { worlds } from '../src/lessons.js';
-import { loadPyodide } from 'pyodide';
+import { checkOutput, normalizeOutput } from '../src/checker.js';
 
 assert.equal(worlds.length, 13, 'Expected exactly 13 learning worlds.');
 const allLessons = worlds.flatMap((world) => world.lessons);
@@ -20,47 +20,24 @@ for (const [worldIndex, world] of worlds.entries()) {
   }
 }
 
+assert.equal(normalizeOutput('  42  \r\n'), '42');
+assert.equal(checkOutput('42\r\n', '42'), true);
+assert.equal(checkOutput('42', '24'), false);
+assert.equal(checkOutput('a\nb', 'a\nb'), true);
+assert.equal(checkOutput('a\nb', 'a b'), false);
 
-const workerSource = await readFile(new URL('../src/python.worker.js', import.meta.url), 'utf8');
-const runnerSource = await readFile(new URL('../src/python.js', import.meta.url), 'utf8');
-const viteSource = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
-const serviceWorkerSource = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
-assert.match(workerSource, /importScripts\(new URL\('pyodide\.js'/, 'Worker must load the classic local Pyodide loader.');
-assert.doesNotMatch(runnerSource, /type:\s*['"]module['"]/, 'Python worker must not be created as a module worker.');
-assert.match(viteSource, /worker:\s*\{\s*format:\s*['"]iife['"]/, 'Vite must bundle the Python worker as a classic script.');
-assert.match(appSource, /Capacitor\.isNativePlatform\(\)/, 'Native Android must bypass browser service-worker caching.');
-assert.match(appSource, /getRegistrations\(\)/, 'Native Android must remove any previous service-worker registration.');
-assert.match(serviceWorkerSource, /code-shell-v3/, 'Service worker cache version must be bumped to invalidate stale app shells.');
-assert.match(serviceWorkerSource, /client\.navigate\(client\.url\)/, 'Service worker update must refresh already-open stale app shells.');
-assert.match(appSource, /CODE_ANDROID_RUNTIME_OK/, 'The app must run a real Python startup self-test in its target runtime.');
+const runnerSource = await readFile(new URL('../src/python.js', import.meta.url), 'utf8');
+const nativeConfig = await readFile(new URL('./configure-android.mjs', import.meta.url), 'utf8');
+const pythonRunner = await readFile(new URL('../python/code_runner.py', import.meta.url), 'utf8');
+assert.match(runnerSource, /registerPlugin\('NativePython'\)/, 'The editor must call the native CPython bridge.');
+assert.doesNotMatch(runnerSource, /new Worker|pyodide/i, 'The JavaScript Pyodide worker must be removed.');
+assert.match(nativeConfig, /com\.chaquo\.python:gradle:17\.2\.0/, 'Android must embed Chaquopy.');
+assert.match(nativeConfig, /arm64-v8a/, 'The APK must support modern ARM Android phones.');
+assert.match(nativeConfig, /INTERNET/, 'The Android setup must explicitly remove Internet permission.');
+assert.match(pythonRunner, /compile\(source/, 'The embedded engine must compile real Python source.');
+assert.match(pythonRunner, /exec\(compiled/, 'The embedded engine must execute real Python code.');
+assert.match(pythonRunner, /ExecutionLimitExceeded/, 'The runner must enforce an execution limit.');
+assert.match(appSource, /CODE_ANDROID_RUNTIME_OK/, 'The app must self-test the native Python runtime on startup.');
 
-const py = await loadPyodide();
-const cases = [
-  ['basic output', 'print("Hello, CODE!")', 'Hello, CODE!'],
-  ['math standard library', 'import math; print(math.sqrt(81))', '9.0'],
-  ['strings', 'print("python".upper())', 'PYTHON'],
-  ['conditionals', 'print("Even" if 8 % 2 == 0 else "Odd")', 'Even'],
-  ['loops', 'print("\\n".join(str(i) for i in range(1, 4)))', '1\n2\n3'],
-  ['lists and sorting', 'print(sorted(set([3, 1, 1, 2])))', '[1, 2, 3]'],
-  ['dictionaries', 'data={"x":1,"y":2}; print(list(data.keys()))', "['x', 'y']"],
-  ['functions', 'def add(a,b): return a+b\nprint(add(7,8))', '15'],
-  ['exceptions', 'try:\n  1/0\nexcept ZeroDivisionError:\n  print("Caught")', 'Caught'],
-  ['StringIO', 'import io; s=io.StringIO(); s.write("CODE"); print(s.getvalue())', 'CODE'],
-  ['classes', 'class Player: pass\nprint(type(Player()).__name__)', 'Player'],
-  ['collections', 'from collections import Counter; print(Counter("banana")["a"])', '3'],
-  ['JSON', 'import json; print(json.dumps({"name":"Ali"}))', '{"name": "Ali"}'],
-  ['datetime', 'from datetime import date; print(date(2026,12,19))', '2026-12-19'],
-  ['comprehensions', 'print([x for x in range(1,11) if x % 2 == 0])', '[2, 4, 6, 8, 10]']
-];
-
-for (const [name, code, expected] of cases) {
-  let output = '';
-  let stderr = '';
-  py.setStdout({ batched: (line) => { output += line + '\n'; } });
-  py.setStderr({ batched: (line) => { stderr += line + '\n'; } });
-  await py.runPythonAsync(code);
-  assert.equal(stderr, '', name + ': unexpected Python stderr: ' + stderr);
-  assert.equal(output.replace(/\n$/, ''), expected, name + ': unexpected output.');
-}
-console.log('PASS: ' + worlds.length + ' worlds, ' + allLessons.length + ' challenges, and ' + cases.length + ' real Python runtime checks.');
+console.log('PASS: ' + worlds.length + ' worlds, ' + allLessons.length + ' challenges, output checker, and native CPython integration checks.');

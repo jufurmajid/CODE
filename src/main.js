@@ -1,6 +1,7 @@
 import './style.css';
 import { worlds } from './lessons.js';
 import { runPython } from './python.js';
+import { checkOutput } from './checker.js';
 import { Capacitor } from '@capacitor/core';
 
 const $ = (id) => document.getElementById(id);
@@ -46,7 +47,7 @@ app.innerHTML = `
       <div class="code-wrap"><div class="line-numbers" id="lineNumbers">1</div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" dir="ltr" placeholder="# اكتب الحل هنا..."></textarea></div>
       <div class="editor-actions"><button class="secondary" id="hintBtn">تلميح ؟</button><button class="run" id="runBtn">▶ تشغيل الكود</button></div>
     </section>
-    <section class="output panel"><div class="output-head"><span>نافذة النتائج</span><span id="status">Python محلي · Offline</span></div><pre id="output">اكتب كودك واضغط تشغيل.</pre></section>
+    <section class="output panel"><div class="output-head"><span>نافذة النتائج</span><span id="status">Python حقيقي مدمج · Offline</span></div><pre id="output">اكتب كودك واضغط تشغيل.</pre></section>
     <button class="check" id="checkBtn">تحقق من الحل ←</button>
     <div id="feedback" aria-live="polite"></div>
     <section class="worlds panel"><div class="section-title"><div><small>خارطة التعلّم</small><h2>عوالم كود</h2></div><span id="worldCount">${worlds.length} عالماً · ${totalLessons} تحدياً</span></div><div id="worldList" class="world-list"></div></section>
@@ -82,7 +83,7 @@ function loadTask() {
   $('expected').textContent = task.expected;
   $('code').value = '';
   $('output').textContent = 'اكتب كودك واضغط تشغيل.';
-  $('status').textContent = 'Python محلي · Offline';
+  $('status').textContent = 'Python حقيقي مدمج · Offline';
   $('feedback').textContent = '';
   $('taskCount').textContent = `${current + 1} / ${worlds[worldIndex].lessons.length}`;
   $('prevBtn').disabled = current === 0;
@@ -102,7 +103,7 @@ async function execute() {
   }
   $('runBtn').disabled = true;
   $('status').textContent = 'يتم تجهيز محرك Python...';
-  $('output').textContent = 'تحميل بيئة Python المحلية لأول مرة قد يستغرق لحظات...';
+  $('output').textContent = 'تهيئة مفسّر Python المدمج...';
   try {
     const result = await runPython(code, 30000);
     lastRun = result;
@@ -111,7 +112,7 @@ async function execute() {
       $('status').textContent = 'اكتمل التنفيذ بنجاح';
     } else {
       $('output').textContent = [result.output, result.error].filter(Boolean).join('\n') || 'خطأ غير معروف أثناء التنفيذ.';
-      $('status').textContent = result.timeout ? 'تجاوز الوقت' : 'فشل التنفيذ · التفاصيل بالأسفل';
+      $('status').textContent = result.timedOut ? 'تجاوز الوقت' : 'فشل التنفيذ · التفاصيل بالأسفل';
     }
   } catch (error) {
     lastRun = { ok: false, error: error?.stack || error?.message || String(error) };
@@ -146,7 +147,7 @@ $('checkBtn').addEventListener('click', async () => {
     return;
   }
   const expected = currentTask().expected.trim();
-  if ((lastRun.output || '').trim() !== expected) {
+  if (!checkOutput(lastRun.output || '', expected)) {
     $('feedback').textContent = 'الناتج مختلف. راجع المطلوب وقارن المسافات والأسطر ثم حاول مرة ثانية.';
     return;
   }
@@ -184,12 +185,12 @@ async function verifyPythonEngineOnDevice() {
   $('checkBtn').disabled = true;
   $('status').textContent = 'اختبار محرك Python المحلي...';
   $('output').textContent = 'يتم التأكد من جاهزية Python داخل التطبيق...';
-  const result = await runPython('print("CODE_ANDROID_RUNTIME_OK")', 60000);
+  const result = await runPython('print("CODE_ANDROID_RUNTIME_OK")', 15000);
   console.info('[CODE_ANDROID_RUNTIME]', JSON.stringify(result));
   const ready = result.ok && result.output.trim() === 'CODE_ANDROID_RUNTIME_OK';
   $('status').textContent = ready ? 'Python جاهز · Offline' : 'فشل اختبار محرك Python';
   $('output').textContent = ready
-    ? 'محرك Python يعمل داخل التطبيق بنجاح. اكتب كودك وابدأ التحدي.'
+    ? 'مفسّر Python الحقيقي يعمل داخل التطبيق دون إنترنت. اكتب كودك وابدأ التحدي.'
     : [result.output, result.error].filter(Boolean).join('\\n') || 'تعذّر تهيئة محرك Python.';
   $('runBtn').disabled = false;
   $('checkBtn').disabled = false;
