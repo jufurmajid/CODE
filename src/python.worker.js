@@ -1,16 +1,21 @@
 import { loadPyodide } from 'pyodide';
 
 let runtimePromise;
-const baseURL = new URL('../pyodide/', import.meta.url).href;
+
+// Capacitor serves bundled files from https://localhost. Resolve the runtime
+// from the app origin, not from the hashed worker URL under /assets/.
+const baseURL = new URL('/pyodide/', self.location.href).href;
 
 async function getRuntime() {
   if (!runtimePromise) {
-    runtimePromise = loadPyodide({
-      indexURL: baseURL,
-      locateFile: (file) => new URL(file, baseURL).href
-    }).catch((error) => {
+    runtimePromise = loadPyodide({ indexURL: baseURL }).catch((error) => {
       runtimePromise = null;
-      throw new Error('فشل تحميل ملفات محرك Python من: ' + baseURL + '\n' + (error?.stack || error?.message || String(error)));
+      const detail = error?.stack || error?.message || String(error);
+      throw new Error(
+        'تعذّر تشغيل محرك Python من: ' + baseURL +
+        '\nتأكد من وجود pyodide.mjs وملف WebAssembly داخل مجلد pyodide.\n' +
+        detail
+      );
     });
   }
   return runtimePromise;
@@ -21,16 +26,16 @@ self.onmessage = async (event) => {
   let output = '';
   try {
     const py = await getRuntime();
-    py.setStdout({ batched: (line) => { output += line + '\n'; } });
-    py.setStderr({ batched: (line) => { output += line + '\n'; } });
+    py.setStdout({ batched: (line) => { output += line + '\\n'; } });
+    py.setStderr({ batched: (line) => { output += line + '\\n'; } });
     await py.runPythonAsync(code);
-    self.postMessage({ id, ok: true, output: output.replace(/\n$/, '') });
+    self.postMessage({ id, ok: true, output: output.replace(/\\n$/, '') });
   } catch (error) {
     self.postMessage({
       id,
       ok: false,
       output,
-      error: String(error?.stack || error?.message || error).replace(/^PythonError:\s*/, '')
+      error: String(error?.stack || error?.message || error).replace(/^PythonError:\\s*/, '')
     });
   }
 };
