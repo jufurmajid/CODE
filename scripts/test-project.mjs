@@ -20,23 +20,23 @@ for (const [worldIndex, world] of worlds.entries()) {
   }
 }
 
-assert.equal(normalizeOutput('  42  \\r\\n'), '42');
-assert.equal(checkOutput('42\\r\\n', '42'), true);
+assert.equal(normalizeOutput('  42  \r\n'), '42');
+assert.equal(checkOutput('42\r\n', '42'), true);
 assert.equal(checkOutput('42', '24'), false);
-assert.equal(checkOutput('a\\nb', 'a\\nb'), true);
-assert.equal(checkOutput('a\\nb', 'a b'), false);
+assert.equal(checkOutput('a\nb', 'a\nb'), true);
+assert.equal(checkOutput('a\nb', 'a b'), false);
 
 const appSource = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
 const runnerSource = await readFile(new URL('../src/python.js', import.meta.url), 'utf8');
 const nativeConfig = await readFile(new URL('./configure-android.mjs', import.meta.url), 'utf8');
 const pythonRunner = await readFile(new URL('../python/code_runner.py', import.meta.url), 'utf8');
-assert.match(runnerSource, /registerPlugin\\('NativePython'\\)/, 'The editor must call the native CPython bridge.');
+assert.match(runnerSource, /registerPlugin\('NativePython'\)/, 'The editor must call the native CPython bridge.');
 assert.doesNotMatch(runnerSource, /new Worker|pyodide/i, 'The JavaScript Pyodide worker must be removed.');
-assert.match(nativeConfig, /com\\.chaquo\\.python:gradle:17\\.2\\.0/, 'Android must embed Chaquopy.');
+assert.match(nativeConfig, /com\.chaquo\.python:gradle:17\.2\.0/, 'Android must embed Chaquopy.');
 assert.match(nativeConfig, /arm64-v8a/, 'The APK must support modern ARM Android phones.');
 assert.match(nativeConfig, /INTERNET/, 'The Android setup must explicitly remove Internet permission.');
-assert.match(pythonRunner, /compile\\(source/, 'The embedded engine must compile real Python source.');
-assert.match(pythonRunner, /exec\\(compiled/, 'The embedded engine must execute real Python code.');
+assert.match(pythonRunner, /compile\(source/, 'The embedded engine must compile real Python source.');
+assert.match(pythonRunner, /exec\(compiled/, 'The embedded engine must execute real Python code.');
 assert.match(pythonRunner, /ExecutionLimitExceeded/, 'The runner must enforce an execution limit.');
 assert.match(appSource, /CODE_ANDROID_RUNTIME_OK/, 'The app must self-test the native Python runtime on startup.');
 
