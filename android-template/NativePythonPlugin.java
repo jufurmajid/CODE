@@ -50,9 +50,4 @@ public class NativePythonPlugin extends Plugin {
         });
     }
 
-    @Override
-    protected void handleOnDestroy() {
-        executor.shutdownNow();
-        super.handleOnDestroy();
-    }
 }
