@@ -53,9 +53,11 @@ def run_code_json(source, timeout_ms=8000):
             exec(compiled, namespace, namespace)
         ok = True
     except ExecutionLimitExceeded as exc:
+        sys.settrace(None)
         timed_out = True
         error = str(exc)
     except BaseException:
+        sys.settrace(None)
         error = traceback.format_exc(limit=12)
     finally:
         sys.settrace(previous_trace)
