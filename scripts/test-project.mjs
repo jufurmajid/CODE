@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { worlds } from '../src/lessons.js';
 import { loadPyodide } from 'pyodide';
 
-assert.equal(worlds.length, 12, 'Expected exactly 12 learning worlds.');
+assert.equal(worlds.length, 13, 'Expected exactly 12 learning worlds.');
 const allLessons = worlds.flatMap((world) => world.lessons);
-assert.equal(allLessons.length, 96, 'Expected exactly 96 challenges.');
+assert.equal(allLessons.length, 104, 'Expected exactly 96 challenges.');
 
 for (const [worldIndex, world] of worlds.entries()) {
   assert.equal(world.lessons.length, 8, 'World ' + (worldIndex + 1) + ' must contain 8 challenges.');
