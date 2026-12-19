@@ -39,7 +39,7 @@ app.innerHTML = `
   <nav><div class="navitem active">⌂<small>الرئيسية</small></div><div class="navitem">▦<small>المراحل</small></div><div class="navitem">♜<small>إنجازاتي</small></div><div class="navitem">⚙<small>الإعدادات</small></div></nav>`;
 
 function save() { localStorage.setItem('code-progress', JSON.stringify(state)); }
-function updateLines() { $('lineNumbers').textContent = $('code').value.split('\\n').map((_, i) => i + 1).join('\\n'); }
+function updateLines() { $('lineNumbers').textContent = $('code').value.split('\n').map((_, i) => i + 1).join('\n'); }
 function renderWorlds() {
   $('worldList').innerHTML = worlds.map((world, i) => `
     <div class="world-row ${i === 0 ? 'unlocked' : 'locked'}">
@@ -73,7 +73,7 @@ async function execute() {
     $('output').textContent = result.output || '(لم ينتج الكود أي مخرجات)';
     $('status').textContent = 'اكتمل التنفيذ بنجاح';
   } else {
-    $('output').textContent = result.output ? result.output + '\\n' + result.error : result.error;
+    $('output').textContent = result.output ? result.output + '\n' + result.error : result.error;
     $('status').textContent = result.timeout ? 'تجاوز الوقت' : 'حدث خطأ';
   }
 }
