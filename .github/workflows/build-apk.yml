@@ -68,10 +68,11 @@ jobs:
           test -s android/app/src/main/java/com/jufurmajid/code/NativePythonPlugin.java
           grep -q "com.chaquo.python" android/build.gradle
           grep -q "arm64-v8a" android/app/build.gradle
-          if grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml; then
-            echo "Internet permission must not be present in the offline app."
+          if grep -E 'android:name="android.permission.INTERNET"' android/app/src/main/AndroidManifest.xml | grep -v 'tools:node="remove"'; then
+            echo "A regular Internet permission is still present in the offline app."
             exit 1
           fi
+          grep -q 'tools:node="remove"' android/app/src/main/AndroidManifest.xml
           echo "Embedded CPython source, native bridge and offline manifest verified."
       - name: Set stable app identity and upgrade version
         env:
