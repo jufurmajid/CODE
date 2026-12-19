@@ -176,6 +176,33 @@ const resume = unlockedWorld();
 worldIndex = resume;
 current = Math.min(Math.max(0, state.completed - worldStart(worldIndex)), worlds[worldIndex].lessons.length - 1);
 loadTask();
+
+// Verify the real Python engine in the app's actual runtime on first launch.
+// This is also used by the Android emulator CI test; it does not rely on Node tests.
+async function verifyPythonEngineOnDevice() {
+  $('runBtn').disabled = true;
+  $('checkBtn').disabled = true;
+  $('status').textContent = 'اختبار محرك Python المحلي...';
+  $('output').textContent = 'يتم التأكد من جاهزية Python داخل التطبيق...';
+  const result = await runPython('print("CODE_ANDROID_RUNTIME_OK")', 60000);
+  console.info('[CODE_ANDROID_RUNTIME]', JSON.stringify(result));
+  const ready = result.ok && result.output.trim() === 'CODE_ANDROID_RUNTIME_OK';
+  $('status').textContent = ready ? 'Python جاهز · Offline' : 'فشل اختبار محرك Python';
+  $('output').textContent = ready
+    ? 'محرك Python يعمل داخل التطبيق بنجاح. اكتب كودك وابدأ التحدي.'
+    : [result.output, result.error].filter(Boolean).join('\\n') || 'تعذّر تهيئة محرك Python.';
+  $('runBtn').disabled = false;
+  $('checkBtn').disabled = false;
+}
+verifyPythonEngineOnDevice().catch((error) => {
+  const detail = error?.stack || error?.message || String(error);
+  console.error('[CODE_ANDROID_RUNTIME]', detail);
+  $('status').textContent = 'فشل اختبار محرك Python';
+  $('output').textContent = detail;
+  $('runBtn').disabled = false;
+  $('checkBtn').disabled = false;
+});
+
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', async () => {
     if (Capacitor.isNativePlatform()) {
