@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { worlds } from '../src/lessons.js';
 import { loadPyodide } from 'pyodide';
 
-assert.equal(worlds.length, 13, 'Expected exactly 12 learning worlds.');
+assert.equal(worlds.length, 13, 'Expected exactly 13 learning worlds.');
 const allLessons = worlds.flatMap((world) => world.lessons);
-assert.equal(allLessons.length, 104, 'Expected exactly 96 challenges.');
+assert.equal(allLessons.length, 104, 'Expected exactly 104 challenges.');
 
 for (const [worldIndex, world] of worlds.entries()) {
   assert.equal(world.lessons.length, 8, 'World ' + (worldIndex + 1) + ' must contain 8 challenges.');
@@ -24,9 +24,9 @@ for (const [worldIndex, world] of worlds.entries()) {
 const workerSource = await readFile(new URL('../src/python.worker.js', import.meta.url), 'utf8');
 const runnerSource = await readFile(new URL('../src/python.js', import.meta.url), 'utf8');
 const viteSource = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8');
-assert.match(workerSource, /importScripts\\(new URL\\('pyodide\\.js'/, 'Worker must load the classic local Pyodide loader.');
-assert.doesNotMatch(runnerSource, /type:\\s*['"]module['"]/, 'Python worker must not be created as a module worker.');
-assert.match(viteSource, /worker:\\s*\\{\\s*format:\\s*['"]iife['"]/, 'Vite must bundle the Python worker as a classic script.');
+assert.match(workerSource, /importScripts\(new URL\('pyodide\.js'/, 'Worker must load the classic local Pyodide loader.');
+assert.doesNotMatch(runnerSource, /type:\s*['"]module['"]/, 'Python worker must not be created as a module worker.');
+assert.match(viteSource, /worker:\s*\{\s*format:\s*['"]iife['"]/, 'Vite must bundle the Python worker as a classic script.');
 
 const py = await loadPyodide();
 const cases = [
