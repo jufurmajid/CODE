@@ -24,9 +24,15 @@ for (const [worldIndex, world] of worlds.entries()) {
 const workerSource = await readFile(new URL('../src/python.worker.js', import.meta.url), 'utf8');
 const runnerSource = await readFile(new URL('../src/python.js', import.meta.url), 'utf8');
 const viteSource = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8');
+const appSource = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+const serviceWorkerSource = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
 assert.match(workerSource, /importScripts\(new URL\('pyodide\.js'/, 'Worker must load the classic local Pyodide loader.');
 assert.doesNotMatch(runnerSource, /type:\s*['"]module['"]/, 'Python worker must not be created as a module worker.');
 assert.match(viteSource, /worker:\s*\{\s*format:\s*['"]iife['"]/, 'Vite must bundle the Python worker as a classic script.');
+assert.match(appSource, /Capacitor\.isNativePlatform\(\)/, 'Native Android must bypass browser service-worker caching.');
+assert.match(appSource, /getRegistrations\(\)/, 'Native Android must remove any previous service-worker registration.');
+assert.match(serviceWorkerSource, /code-shell-v3/, 'Service worker cache version must be bumped to invalidate stale app shells.');
+assert.match(serviceWorkerSource, /client\.navigate\(client\.url\)/, 'Service worker update must refresh already-open stale app shells.');
 
 const py = await loadPyodide();
 const cases = [
