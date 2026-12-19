@@ -13,7 +13,7 @@ function failAll(message) {
 function getWorker() {
   if (worker) return worker;
   try {
-    worker = new Worker(new URL('./python.worker.js', import.meta.url), { type: 'module', name: 'code-python-engine' });
+    worker = new Worker(new URL('./python.worker.js', import.meta.url), { name: 'code-python-engine' });
   } catch (error) {
     worker = null;
     throw new Error('تعذّر إنشاء بيئة تشغيل Python: ' + (error?.stack || error?.message || error));
