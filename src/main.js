@@ -135,6 +135,10 @@ $('code').addEventListener('keydown', (event) => {
 $('prevBtn').addEventListener('click', () => { if (current > 0) { current--; loadTask(); } });
 $('nextBtn').addEventListener('click', () => { if (current < worlds[worldIndex].lessons.length - 1) { current++; loadTask(); } });
 $('checkBtn').addEventListener('click', async () => {
+  if (globalIndex() > state.completed) {
+    $('feedback').textContent = 'أكمل التحديات السابقة أولاً حتى تفتح لك المراحل بالتسلسل.';
+    return;
+  }
   await execute();
   if (!lastRun?.ok) {
     $('feedback').textContent = 'راجع تفاصيل التنفيذ، أصلح الخطأ ثم حاول مجدداً.';
