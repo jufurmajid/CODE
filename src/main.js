@@ -21,9 +21,42 @@ const unlockedWorld = () => {
 };
 function save() { localStorage.setItem('code-progress', JSON.stringify(state)); }
 function currentTask() { return worlds[worldIndex].lessons[current]; }
+let audioContext;
+function playSuccessSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    audioContext ||= new AudioCtx();
+    if (audioContext.state === 'suspended') audioContext.resume();
+    const now = audioContext.currentTime;
+    [523.25, 659.25, 783.99].forEach((frequency, index) => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.0001, now + index * 0.105);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + index * 0.105 + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.105 + 0.23);
+      oscillator.connect(gain); gain.connect(audioContext.destination);
+      oscillator.start(now + index * 0.105); oscillator.stop(now + index * 0.105 + 0.24);
+    });
+  } catch { /* Audio is an optional local enhancement. */ }
+}
+function playTransition() {
+  const panel = document.querySelector('.mission');
+  panel?.classList.remove('task-enter');
+  void panel?.offsetWidth;
+  panel?.classList.add('task-enter');
+}
 function globalIndex() { return worldStart(worldIndex) + current; }
 
 app.innerHTML = `
+  <div class="splash" id="splash" aria-label="كود، تم التطوير بواسطة جعفر ماجد">
+    <div class="splash-orbit orbit-one"></div><div class="splash-orbit orbit-two"></div>
+    <div class="splash-logo"><span>&lt;</span><i></i><span>/&gt;</span></div>
+    <div class="splash-name">كــــود</div><div class="splash-english">C O D E</div>
+    <div class="splash-line"></div><div class="splash-credit">تم التطوير بواسطة <b>جعفر ماجد</b></div>
+  </div>
   <header class="topbar">
     <div class="brand"><div class="brand-mark">&lt;/&gt;</div><div><b>كــــود</b><small>رحلتك لإتقان Python</small></div></div>
     <div class="xp">✦ <span id="xp">${state.xp}</span> XP</div>
@@ -85,6 +118,7 @@ function loadTask() {
   $('output').textContent = 'اكتب كودك واضغط تشغيل.';
   $('status').textContent = 'Python حقيقي مدمج · Offline';
   $('feedback').textContent = '';
+  $('checkBtn').disabled = globalIndex() > state.completed;
   $('taskCount').textContent = `${current + 1} / ${worlds[worldIndex].lessons.length}`;
   $('prevBtn').disabled = current === 0;
   $('nextBtn').disabled = current === worlds[worldIndex].lessons.length - 1;
@@ -92,6 +126,7 @@ function loadTask() {
   $('progressText').textContent = `${state.completed} من ${totalLessons} تحدياً · ${Math.round(state.completed / totalLessons * 100)}٪`;
   updateLines();
   renderWorlds();
+  playTransition();
 }
 async function execute() {
   const code = $('code').value;
@@ -143,12 +178,14 @@ $('checkBtn').addEventListener('click', async () => {
   }
   await execute();
   if (!lastRun?.ok) {
-    $('feedback').textContent = 'راجع تفاصيل التنفيذ، أصلح الخطأ ثم حاول مجدداً.';
+    $('feedback').textContent = 'خطأ في الحل';
+    $('feedback').className = 'feedback-error';
     return;
   }
   const expected = currentTask().expected.trim();
   if (!checkOutput(lastRun.output || '', expected)) {
-    $('feedback').textContent = 'الناتج مختلف. راجع المطلوب وقارن المسافات والأسطر ثم حاول مرة ثانية.';
+    $('feedback').textContent = 'خطأ في الحل';
+    $('feedback').className = 'feedback-error';
     return;
   }
   if (globalIndex() >= state.completed) {
@@ -157,15 +194,19 @@ $('checkBtn').addEventListener('click', async () => {
     save();
   }
   $('xp').textContent = state.xp;
-  $('feedback').textContent = 'ممتاز! اجتزت التحدي وربحت 20 XP ✦';
+  $('feedback').className = 'feedback-success';
+  $('feedback').textContent = 'أحسنت! إجابة صحيحة  +20 XP';
+  document.querySelector('.mission')?.classList.add('challenge-success');
+  document.querySelector('.check')?.classList.add('check-success');
+  playSuccessSound();
   renderWorlds();
   $('progress').style.width = (state.completed / totalLessons * 100) + '%';
   $('progressText').textContent = `${state.completed} من ${totalLessons} تحدياً · ${Math.round(state.completed / totalLessons * 100)}٪`;
   if (current < worlds[worldIndex].lessons.length - 1) {
     current++;
-    setTimeout(loadTask, 850);
+    setTimeout(() => { document.querySelector('.mission')?.classList.remove('challenge-success'); document.querySelector('.check')?.classList.remove('check-success'); loadTask(); }, 1050);
   } else if (worldIndex < worlds.length - 1 && state.completed >= worldStart(worldIndex + 1)) {
-    setTimeout(() => { worldIndex++; current = 0; loadTask(); }, 850);
+    setTimeout(() => { document.querySelector('.mission')?.classList.remove('challenge-success'); document.querySelector('.check')?.classList.remove('check-success'); worldIndex++; current = 0; loadTask(); }, 1050);
   } else if (state.completed === totalLessons) {
     $('feedback').textContent = '🎉 أنهيت جميع عوالم كود! أصبحت رحلتك البرمجية موثّقة هنا.';
   } else {
@@ -177,6 +218,7 @@ const resume = unlockedWorld();
 worldIndex = resume;
 current = Math.min(Math.max(0, state.completed - worldStart(worldIndex)), worlds[worldIndex].lessons.length - 1);
 loadTask();
+window.setTimeout(() => $('splash')?.classList.add('splash-hidden'), 1900);
 
 // Verify the real Python engine in the app's actual runtime on first launch.
 // This is also used by the Android emulator CI test; it does not rely on Node tests.
