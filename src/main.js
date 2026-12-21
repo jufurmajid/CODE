@@ -118,7 +118,7 @@ function loadTask() {
   $('output').textContent = 'اكتب كودك واضغط تشغيل.';
   $('status').textContent = 'Python حقيقي مدمج · Offline';
   $('feedback').textContent = '';
-  $('checkBtn').disabled = globalIndex() > state.completed;
+  $('feedback').className = '';
   $('taskCount').textContent = `${current + 1} / ${worlds[worldIndex].lessons.length}`;
   $('prevBtn').disabled = current === 0;
   $('nextBtn').disabled = current === worlds[worldIndex].lessons.length - 1;
@@ -178,12 +178,16 @@ $('checkBtn').addEventListener('click', async () => {
   }
   await execute();
   if (!lastRun?.ok) {
+    $('output').textContent = 'خطأ في الحل';
+    $('status').textContent = 'لم ينجح التحدي';
     $('feedback').textContent = 'خطأ في الحل';
     $('feedback').className = 'feedback-error';
     return;
   }
   const expected = currentTask().expected.trim();
   if (!checkOutput(lastRun.output || '', expected)) {
+    $('output').textContent = 'خطأ في الحل';
+    $('status').textContent = 'لم ينجح التحدي';
     $('feedback').textContent = 'خطأ في الحل';
     $('feedback').className = 'feedback-error';
     return;
