@@ -39,5 +39,9 @@ assert.match(pythonRunner, /compile\(source/, 'The embedded engine must compile 
 assert.match(pythonRunner, /exec\(compiled/, 'The embedded engine must execute real Python code.');
 assert.match(pythonRunner, /ExecutionLimitExceeded/, 'The runner must enforce an execution limit.');
 assert.match(appSource, /CODE_ANDROID_RUNTIME_OK/, 'The app must self-test the native Python runtime on startup.');
+assert.match(appSource, /خطأ في الحل/, 'Wrong answers must use concise feedback.');
+assert.match(appSource, /تم التطوير بواسطة/, 'The app must show the developer credit on launch.');
+assert.match(appSource, /playSuccessSound/, 'Successful challenges must play a local success sound.');
+assert.match(appSource, /splash-hidden/, 'The branded splash screen must dismiss after launch.');
 
 console.log('PASS: ' + worlds.length + ' worlds, ' + allLessons.length + ' challenges, output checker, and native CPython integration checks.');
